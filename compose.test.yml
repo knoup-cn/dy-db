@@ -1,0 +1,20 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: test
+      MYSQL_USER: test
+      MYSQL_PASSWORD: testpass
+    ports: ["127.0.0.1:23306:3306"]
+  pgsql:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: testpass
+      POSTGRES_DB: test
+    ports: ["127.0.0.1:25432:5432"]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "testpass"]
+    ports: ["127.0.0.1:26379:6379"]

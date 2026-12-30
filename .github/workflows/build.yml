@@ -1,0 +1,30 @@
+name: Build plugin
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: ui
+      - run: go test -race ./...
+      - run: go vet ./...
+      - run: go build -trimpath -ldflags=-s -o /tmp/dockyard-db .
+      - run: python3 smoke.py /tmp/dockyard-db
+      - run: python3 package.py linux amd64 /tmp/dockyard-db
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-linux-amd64
+          path: dist/*.zip

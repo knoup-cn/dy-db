@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .window-drag { --wails-draggable: drag; }
+  .window-no-drag { --wails-draggable: no-drag; }
+  .window-control {
+    @apply flex h-8 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: 0 0% 99%;
+    --foreground: 240 6% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 16%;
+    --primary: 211 100% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 92%;
+    --secondary-foreground: 240 6% 20%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 3% 44%;
+    --accent: 240 5% 93%;
+    --accent-foreground: 240 6% 16%;
+    --destructive: 3 76% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 5% 88%;
+    --input: 240 5% 82%;
+    --ring: 211 100% 45%;
+    --radius: 0.625rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }

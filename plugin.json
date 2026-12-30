@@ -1,0 +1,45 @@
+{
+  "id": "db",
+  "name": "数据库",
+  "version": "0.1.0",
+  "description": "连接 SQLite、MySQL、PostgreSQL 和 Redis，管理配置并执行命令。",
+  "runtime": {
+    "type": "process",
+    "command": "dockyard-db"
+  },
+  "capabilities": [
+    {
+      "name": "db",
+      "methods": [
+        "db.list",
+        "db.save",
+        "db.delete",
+        "db.test",
+        "db.execute"
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "name": "network.connect",
+      "description": "连接 MySQL、PostgreSQL 和 Redis 服务器"
+    },
+    {
+      "name": "filesystem.read",
+      "description": "读取连接配置及 SQLite 数据库"
+    },
+    {
+      "name": "filesystem.write",
+      "description": "保存连接配置及修改 SQLite 数据库"
+    }
+  ],
+  "ui": {
+    "views": [
+      {
+        "id": "main",
+        "title": "数据库",
+        "entry": "index.html"
+      }
+    ]
+  }
+}
