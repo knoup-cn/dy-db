@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Database, Plus, Play, Save, Trash2, PlugZap, FolderOpen } from 'lucide-react'
+import { Database, Plus, Play, Save, Trash2, PlugZap, FolderOpen, ChevronRight, Terminal, Table2, Circle, Rows3 } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { Textarea } from './components/ui/textarea'
@@ -114,13 +114,13 @@ function App() {
     if (test) setMessage('连接成功')
   }
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center justify-between border-b bg-card px-5 py-4">
+    <div className="ide-shell flex h-full min-h-0 flex-col">
+      <header className="ide-header flex items-center justify-between border-b px-4 py-2">
         <div className="flex items-center gap-3">
-          <Database className="h-5 w-5 text-primary" />
+          <div className="app-mark">DB</div>
           <div>
-            <h1 className="font-semibold">数据库</h1>
-            <p className="text-xs text-muted-foreground">SQLite · MySQL · PostgreSQL · Redis</p>
+            <h1 className="text-sm font-semibold">Dockyard <span className="font-normal text-muted-foreground">/ 数据库</span></h1>
+            <p className="text-xs text-muted-foreground">Database workspace</p>
           </div>
         </div>
         <Button variant="outline" size="sm" disabled={busy} onClick={() => select(empty())}>
@@ -129,21 +129,21 @@ function App() {
         </Button>
       </header>
       <div className="flex min-h-0 flex-1">
-        <aside className="w-56 shrink-0 overflow-auto border-r bg-muted/30 p-3">
+        <aside className="connection-sidebar w-56 shrink-0 overflow-auto border-r p-3">
           <div className="mb-3 px-2 text-xs font-medium text-muted-foreground">
-            已保存连接 · {list.length}
+            <span className="flex items-center justify-between"><span>数据库资源管理器</span><span className="connection-count">{list.length}</span></span>
           </div>
           {!list.length && (
-            <p className="p-2 text-sm text-muted-foreground">添加第一个数据库连接</p>
+            <div className="sidebar-empty"><Database className="h-7 w-7" /><p>还没有数据源</p><span>创建连接，开始探索数据</span><Button variant="outline" size="sm" disabled={busy} onClick={() => select(empty())}><Plus />添加数据源</Button></div>
           )}
           {list.map((v) => (
             <button
               key={v.id}
               disabled={busy}
               onClick={() => select(v)}
-              className={`mb-1 flex w-full items-center gap-2 rounded-md p-3 text-left text-sm hover:bg-accent ${c.id === v.id ? 'bg-accent' : ''}`}
+              className={`connection-item mb-1 flex w-full items-center gap-2 rounded-md p-2 text-left text-sm hover:bg-accent ${c.id === v.id ? 'selected' : ''}`}
             >
-              <Database className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" /><Database className="h-4 w-4 shrink-0 text-primary" />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{v.name}</span>
                 <span className="text-xs text-muted-foreground">{types[v.type]}</span>
@@ -151,15 +151,17 @@ function App() {
             </button>
           ))}
         </aside>
-        <main className="min-w-0 flex-1 overflow-auto p-5">
-          <div className="mx-auto max-w-5xl space-y-5">
-            <section className="rounded-lg border bg-card p-5">
-              <h2 className="mb-4 font-semibold">{c.id ? '编辑连接' : '新建连接'}</h2>
+        <main className="workspace min-w-0 flex-1 overflow-auto">
+          <div className="workspace-tabs"><span className="active"><Terminal size={14} />{c.name || '新建数据源'}</span><span className="tab-context">{types[c.type]}</span></div>
+          <div className="workspace-content space-y-4">
+            <section className="connection-panel border bg-card p-5">
+              <div className="panel-heading"><div><h2>{c.id ? '数据源设置' : '连接到数据库'}</h2><p>配置数据源，然后打开你的查询控制台。</p></div><span className="engine-badge"><Database size={13} />{types[c.type]}</span></div>
               <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="name">连接名称</Label>
                   <Input
                     id="name"
+                    placeholder="例如：本地开发数据库"
                     value={c.name}
                     onChange={(e) => patch({ name: e.target.value })}
                   />
@@ -308,9 +310,9 @@ function App() {
                 )}
               </div>
             </section>
-            <section className="rounded-lg border bg-card p-5">
+            <section className="editor-panel border bg-card p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-semibold">
+                <h2 className="flex items-center gap-2 text-sm font-medium"><Terminal size={15} className="text-primary" />
                   {c.type === 'redis' ? 'Redis 命令' : 'SQL 编辑器'}
                 </h2>
                 {c.type !== 'redis' && (
@@ -326,17 +328,18 @@ function App() {
                   </select>
                 )}
               </div>
-              <Textarea
+              <div className="code-editor"><div className="line-numbers" aria-hidden="true">{query.split('\n').map((_, i) => <span key={i}>{i + 1}</span>)}</div><Textarea
                 aria-label="命令"
-                className="min-h-32 font-mono"
+                className="query-input min-h-32 font-mono"
                 disabled={busy}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-              />
+                onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !busy) { e.preventDefault(); action(() => run(false)) } }}
+              /></div>
               <div className="mt-3 flex items-center gap-3">
                 <Button disabled={busy} onClick={() => action(() => run(false))}>
                   <Play className="mr-2 h-4 w-4" />
-                  {busy ? '执行中…' : '执行'}
+                  {busy ? '执行中…' : '执行'}<kbd className="run-shortcut">⌘ / Ctrl ↵</kbd>
                 </Button>
                 {abort && (
                   <Button variant="outline" onClick={() => abort.abort()}>
@@ -355,9 +358,10 @@ function App() {
                 {message}
               </p>
             )}
+            {!result && <section className="result-panel border bg-card"><div className="result-heading"><Table2 size={14} />执行结果</div><div className="result-empty"><Rows3 size={25} /><p>查询结果将在这里显示</p><span>执行 SQL 或 Redis 命令以查看数据</span></div></section>}
             {result && (
-              <section className="overflow-auto rounded-lg border bg-card p-4">
-                <h2 className="mb-3 text-sm font-semibold">执行结果</h2>
+              <section className="result-panel overflow-auto border bg-card p-4">
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-medium"><Table2 size={14} />执行结果{result.rows && <span className="ml-auto text-xs text-muted-foreground">{result.rows.length} 行</span>}</h2>
                 {result.columns ? (
                   <table className="w-full text-left text-sm">
                     <thead>
@@ -401,6 +405,7 @@ function App() {
           </div>
         </main>
       </div>
+      <footer className="status-bar"><span><Circle size={7} fill="currentColor" />{busy ? '正在处理…' : '就绪'}</span><span>{types[c.type]}<span className="status-divider">|</span>UTF-8<span className="status-divider">|</span>{c.type === 'redis' ? 'JSON' : 'SQL'}</span></footer>
     </div>
   )
 }
