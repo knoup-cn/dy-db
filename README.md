@@ -19,7 +19,6 @@ cd ui
 npm ci
 npm run build
 cd ..
-go mod download
 go test ./...
 go vet ./...
 go build -buildvcs=false -trimpath -ldflags=-s -o /tmp/dockyard-db .
@@ -63,4 +62,4 @@ docker compose -p dockyard-db-test -f compose.test.yml down
 
 当前发布平台为 Linux amd64，其他平台待验证后提供。依赖版本固定在 go.mod 和 package-lock.json 中。
 
-Dockyard 协议与 bridge 源码随仓库保存在 `internal/plugin` 和 `internal/uibridge`，来自当前宿主，实现无需访问 CNB 私有模块或依赖相邻目录。
+Dockyard SDK 固定为 `v0.2.0`（`github.com/knoup-cn/dockyard`），随源码保存在 `vendor/`，包含 `pkg/plugin` 与 `pkg/uibridge`；构建无需访问私有仓库或依赖相邻 Dockyard 目录。

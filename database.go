@@ -1,7 +1,6 @@
 package main
 
 import (
-	"knoup.cn/dockyard-db/internal/plugin"
 	"context"
 	"crypto/tls"
 	"database/sql"
@@ -9,6 +8,7 @@ import (
 	"fmt"
 	"github.com/go-sql-driver/mysql"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/knoup-cn/dockyard/pkg/plugin"
 	"github.com/redis/go-redis/v9"
 	_ "modernc.org/sqlite"
 	"net"

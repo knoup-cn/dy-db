@@ -1,11 +1,11 @@
 package main
 
 import (
-	"knoup.cn/dockyard-db/internal/plugin"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/knoup-cn/dockyard/pkg/plugin"
 	"os"
 	"path/filepath"
 	"strconv"
