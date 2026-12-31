@@ -8,8 +8,11 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/knoup-cn/dockyard/pkg/plugin"
 )
 
 func fixture(t *testing.T) Connection {
@@ -56,29 +59,56 @@ func TestSQLite(t *testing.T) {
 	}
 }
 func TestStore(t *testing.T) {
-	s := &Store{dir: t.TempDir()}
+	dir := t.TempDir()
+	s := newConnectionStore(dir)
 	c := fixture(t)
-	c, err := s.save(c)
+	c, err := saveConnection(s, c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.find(c.ID); err != nil {
+	if _, err = findConnection(s, c.ID); err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(filepath.Join(s.dir, "connections.json"))
+	b, err := os.ReadFile(filepath.Join(dir, "connections.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(string(b), "password") {
 		t.Fatal("password stored")
 	}
-	s2 := &Store{dir: s.dir}
-	list, err := s2.list()
+	list, err := newConnectionStore(dir).List()
 	if err != nil || len(list) != 1 {
 		t.Fatal(list, err)
 	}
-	if _, err = s.remove(c.ID); err != nil {
+	if err = removeConnection(s, c.ID); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestStoreConcurrentUpdates(t *testing.T) {
+	dir := t.TempDir()
+	s := newConnectionStore(dir)
+	var wg sync.WaitGroup
+	for i := 0; i < 16; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := saveConnection(s, Connection{Name: "db", Type: "sqlite", Path: "/tmp/test.db"}); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	items, err := newConnectionStore(dir).List()
+	if err != nil || len(items) != 16 {
+		t.Fatalf("%v %d", err, len(items))
+	}
+	info, err := os.Stat(filepath.Join(dir, "connections.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("permissions = %o, want 600", info.Mode().Perm())
 	}
 }
 func TestInvalid(t *testing.T) {
@@ -87,7 +117,7 @@ func TestInvalid(t *testing.T) {
 			t.Fatal(c)
 		}
 	}
-	if decode(json.RawMessage("[]"), &Connection{}) == nil {
+	if plugin.DecodeParams(json.RawMessage("[]"), &Connection{}) == nil {
 		t.Fatal("array accepted")
 	}
 }

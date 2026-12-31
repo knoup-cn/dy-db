@@ -10,7 +10,7 @@ UI 使用 Dockyard 的 React、Tailwind、shadcn 风格组件及相同配色、�
 
 保存连接后可执行 SQL。查询模式返回表格；执行变更模式返回影响行数，会直接修改数据库。Redis 命令使用 JSON 字符串数组，例如 `["GET", "key"]`。SQL 每次最多返回 500 行或约 2 MiB 数据，请求超时 15 秒，支持取消。每个请求独立连接，不提供跨请求事务或会话。
 
-连接配置写入 `DOCKYARD_PLUGIN_DATA_DIR/connections.json`，不写插件安装目录。
+连接配置写入 `DOCKYARD_PLUGIN_DATA_DIR/connections.json`，由 SDK 的 `pkg/pluginstore` 负责并发安全和原子写入，不写插件安装目录。
 
 ## 构建与打包
 
@@ -19,14 +19,13 @@ cd ui
 npm ci
 npm run build
 cd ..
-go test ./...
+go test -race ./...
 go vet ./...
-go build -buildvcs=false -trimpath -ldflags=-s -o /tmp/dockyard-db .
-python3 smoke.py /tmp/dockyard-db
-python3 package.py linux amd64 /tmp/dockyard-db
+python3 scripts/smoke.py
+python3 scripts/package.py
 ```
 
-ZIP 包含清单、平台标识和可执行文件，UI 内嵌。其他平台需要先设置对应 `GOOS`、`GOARCH` 编译，再将目标平台传给打包脚本。
+`scripts/package.py` 默认交叉编译 Linux、Windows、macOS 的 amd64 / arm64 共六个安装包，生成 `dist/SHA256SUMS` 并清理旧 ZIP；只生成单个平台时传 `--os` 和 `--arch`，例如 `python3 scripts/package.py --os linux --arch amd64`。ZIP 包含清单、平台标识和内嵌 UI 的可执行文件；Windows 清单自动改用 `.exe`。
 
 ## RPC
 
@@ -40,7 +39,7 @@ ZIP 包含清单、平台标识和可执行文件，UI 内嵌。其他平台需�
 
 ## 验证范围
 
-已验证 Linux amd64 前端构建、Go 测试与静态检查、SQLite 实际读写、行数限制、取消、配置持久化和真实 stdio/UI 资源协议。
+已验证 Linux amd64 前端构建、Go 测试与静态检查、SQLite 实际读写、行数限制、取消、配置持久化和真实 stdio/UI 资源协议。其他平台通过同一打包脚本交叉编译，需在对应系统实机验证。
 
 MySQL、PostgreSQL、Redis 的真实服务连接尚未验证：本机 Docker 使用不可用的 `docker-credential-desktop.exe`，阻止测试镜像下载。修复 Docker 配置后可运行：
 
@@ -58,8 +57,8 @@ docker compose -p dockyard-db-test -f compose.test.yml down
 
 ## 发布
 
-源码仓库：https://github.com/knoup-cn/dy-db 。稳定 Release 使用 `v0.1.0`，上传 `db-linux-amd64.zip`；同一系统和架构仅上传一个匹配安装包。构建产物和 node_modules 不提交版本库。发布后更新 https://github.com/knoup-cn/Dockyard-hub 的 `dockyard-source.json`，条目 ID 为 `db`，仓库为 `knoup-cn/dy-db`，tag 指向实际稳定 Release。
+[Build plugin 工作流](.github/workflows/build.yml) 在推送到 `main`、提交 Pull Request 和推送 `v*` 标签时运行。标签必须与 `plugin.json` 版本一致；六个平台构建成功后自动创建对应 Release，上传六个 `<id>-<version>-<os>-<arch>.zip` 和 `SHA256SUMS`。发布前同步更新 `plugin.json` 与 `ui/package.json` 的版本，再推送代码和对应标签。
 
-当前发布平台为 Linux amd64，其他平台待验证后提供。依赖版本固定在 go.mod 和 package-lock.json 中。
+源码仓库：https://github.com/knoup-cn/dy-db 。发布后更新 https://github.com/knoup-cn/Dockyard-hub 的 `dockyard-source.json`，条目 ID 为 `db`，仓库为 `knoup-cn/dy-db`，tag 指向实际稳定 Release。构建产物和 node_modules 不提交版本库。
 
-Dockyard SDK 固定为 `v0.2.0`（`github.com/knoup-cn/dockyard`），随源码保存在 `vendor/`，包含 `pkg/plugin` 与 `pkg/uibridge`；构建无需访问私有仓库或依赖相邻 Dockyard 目录。
+依赖版本固定在 go.mod 和 package-lock.json 中。Dockyard SDK 固定为 `v0.3.0`（`github.com/knoup-cn/dockyard`），随源码保存在 `vendor/`，包含 `pkg/plugin`、`pkg/pluginstore` 与 `pkg/uibridge`；构建无需访问私有仓库或依赖相邻 Dockyard 目录。

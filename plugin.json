@@ -10,6 +10,7 @@
   "capabilities": [
     {
       "name": "db",
+      "description": "管理数据库连接、测试连接并执行 SQL 或 Redis 命令",
       "methods": [
         "db.list",
         "db.save",

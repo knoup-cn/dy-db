@@ -5,7 +5,7 @@ go 1.24.0
 require (
 	github.com/go-sql-driver/mysql v1.9.3
 	github.com/jackc/pgx/v5 v5.7.6
-	github.com/knoup-cn/dockyard v0.2.0
+	github.com/knoup-cn/dockyard v0.3.0
 	github.com/redis/go-redis/v9 v9.17.2
 	modernc.org/sqlite v1.38.2
 )

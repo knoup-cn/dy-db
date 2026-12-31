@@ -4,14 +4,32 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [linux, windows, darwin]
+        arch: [amd64, arm64]
     steps:
       - uses: actions/checkout@v4
+      - name: Verify release version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          python3 - <<'PY'
+          import json, os
+          version = json.load(open('plugin.json'))['version']
+          if os.environ['GITHUB_REF_NAME'] != 'v' + version:
+              raise SystemExit('Tag must match plugin.json version: v' + version)
+          if '-' in version:
+              raise SystemExit('Discovery requires a stable release version')
+          PY
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24.x'
+          cache: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -19,12 +37,35 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - run: npm ci && npm run build
         working-directory: ui
-      - run: go test -race ./...
-      - run: go vet ./...
-      - run: go build -trimpath -ldflags=-s -o /tmp/dockyard-db .
-      - run: python3 smoke.py /tmp/dockyard-db
-      - run: python3 package.py linux amd64 /tmp/dockyard-db
+      - if: matrix.os == 'linux' && matrix.arch == 'amd64'
+        run: |
+          go test -race ./...
+          go vet ./...
+          python3 scripts/smoke.py
+      - run: python3 scripts/package.py --os ${{ matrix.os }} --arch ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         with:
-          name: db-linux-amd64
+          name: db-${{ matrix.os }}-${{ matrix.arch }}
           path: dist/*.zip
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: db-*
+          path: dist
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        run: cd dist && sha256sum *.zip > SHA256SUMS
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS
+          --repo "$GITHUB_REPOSITORY" --verify-tag
+          --title "Database $GITHUB_REF_NAME" --generate-notes
