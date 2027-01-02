@@ -2,14 +2,17 @@
 
 支持 SQLite、MySQL、PostgreSQL（类型标识 `pgsql`）和 Redis。驱动随 Go 二进制打包，用户无需安装 Go、下载驱动或安装数据库命令行客户端。远程数据库需要已有服务。
 
-UI 使用 Dockyard 的 React、Tailwind、shadcn 风格组件及相同配色、字体，通过当前 Dockyard UI bridge 调用 RPC。
+UI 使用 React、Tailwind 和 Radix UI，以 JetBrains DataGrip 的浅色工作区和交互为参考，通过 Dockyard UI bridge 调用 RPC。
 
 ## 使用
 
-新建连接，填写配置并测试连接。SQLite 选择已有数据库文件；远程数据库填写主机、端口、用户及数据库。密码只用于当前请求，不保存；切换连接后重新输入。TLS 开启后验证服务器证书，使用系统信任库。
+通过“新建数据源”打开配置弹窗，填写连接并测试。SQLite 选择已有数据库文件；远程数据库填写主机、端口、用户及数据库。密码仅保留在当前页面会话的内存中，按数据源分别管理，不写入配置、查询历史或浏览器存储。TLS 开启后验证服务器证书，使用系统信任库。
 
-保存连接后可执行 SQL。查询模式返回表格；执行变更模式返回影响行数，会直接修改数据库。Redis 命令使用 JSON 字符串数组，例如 `["GET", "key"]`。SQL 每次最多返回 500 行或约 2 MiB 数据，请求超时 15 秒，支持取消。每个请求独立连接，不提供跨请求事务或会话。
+单击数据源打开查询控制台，双击编辑连接；展开 SQLite、MySQL 或 PostgreSQL 数据源加载表和视图，双击表查询前 500 行。数据源右键菜单提供新建控制台、编辑、刷新和删除；删除需确认，只删除配置。可以同时打开多个查询标签，各自保留 SQL 草稿和执行结果，关闭修改过的草稿时需确认。
 
+`Ctrl / ⌘ + Enter` 执行选中的内容；没有选中时执行光标所在的 SQL 语句，Redis 则执行整个 JSON 字符串数组，例如 `["GET", "key"]`。`Ctrl / ⌘ + Alt + T` 新建控制台，`Ctrl / ⌘ + S` 导出当前 SQL / JSON 文件。执行变更模式会直接修改数据库；停止按钮取消当前请求。结果区可拖动分隔线或用方向键调整高度，点击列头按升序、降序、原始顺序切换；支持筛选已返回的数据、复制单元格或整表、导出当前筛选和排序后的 CSV。查询历史按数据源保留本次会话最近 50 次执行，可在新控制台中打开。
+
+SQL 每次最多返回 500 行或约 2 MiB 数据，请求超时 15 秒；表结构最多显示 500 个对象。每个请求独立连接，不提供跨请求事务、会话或表格直接编辑。
 连接配置写入 `DOCKYARD_PLUGIN_DATA_DIR/connections.json`，由 SDK 的 `pkg/pluginstore` 负责并发安全和原子写入，不写插件安装目录。
 
 ## 构建与打包
@@ -17,6 +20,7 @@ UI 使用 Dockyard 的 React、Tailwind、shadcn 风格组件及相同配色、�
 ```sh
 cd ui
 npm ci
+npm test
 npm run build
 cd ..
 go test -race ./...
@@ -26,6 +30,22 @@ python3 scripts/package.py
 ```
 
 `scripts/package.py` 默认交叉编译 Linux、Windows、macOS 的 amd64 / arm64 共六个安装包，生成 `dist/SHA256SUMS` 并清理旧 ZIP；只生成单个平台时传 `--os` 和 `--arch`，例如 `python3 scripts/package.py --os linux --arch amd64`。ZIP 包含清单、平台标识和内嵌 UI 的可执行文件；Windows 清单自动改用 `.exe`。
+
+## 开发者模式：构建并重启
+
+源码根目录的 `dockyard-dev.json` 声明 `node scripts/build-dev.mjs`。脚本先检查 TypeScript、构建 UI，再用 Go 编译当前平台的调试后台，输出到 `dist/<os>-<arch>/`，同时生成 `plugin.json`、平台标识和该目录自己的开发构建声明。Windows 自动输出 `dockyard-db.exe`，无需手工改名。
+
+开发机器需先安装 Node.js、Go，并在 `ui` 目录执行 `npm ci`，依赖应匹配执行构建的操作系统。脚本直接运行 Node CLI，避免 Windows UNC 目录经过 `cmd` / `npm.cmd`。
+
+Windows 宿主可以在开发者模式添加源码目录 `\\wsl.localhost\Ubuntu\home\ubuntu\code\knoup\plugins\db`，也可以添加运行目录 `\\wsl.localhost\Ubuntu\home\ubuntu\code\knoup\plugins\db\dist\windows-amd64`。两者均有“构建并重启”入口；源码目录会自动匹配平台产物。点击后由宿主停止旧进程、执行构建，全部成功后重启并刷新页面；构建失败时不会重启。
+
+从 WSL 预先生成 Windows x64 开发产物：
+
+```sh
+node scripts/build-dev.mjs --os windows --arch amd64
+```
+
+默认运行 `node scripts/build-dev.mjs` 构建本机平台。此脚本用于开发模式，正式安装 ZIP 仍由 `scripts/package.py` 生成。
 
 ## RPC
 

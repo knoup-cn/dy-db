@@ -2,25 +2,9 @@
   "version": 1,
   "build": [
     {
-      "name": "构建界面",
-      "command": "npm",
-      "args": [
-        "run",
-        "build"
-      ],
-      "cwd": "ui",
-      "timeoutSeconds": 300
-    },
-    {
-      "name": "编译后台",
-      "command": "go",
-      "args": [
-        "build",
-        "-gcflags=all=-N -l",
-        "-o",
-        "dockyard-db",
-        "."
-      ],
+      "name": "构建界面和当前平台后台",
+      "command": "node",
+      "args": ["scripts/build-dev.mjs"],
       "cwd": ".",
       "timeoutSeconds": 600
     }
